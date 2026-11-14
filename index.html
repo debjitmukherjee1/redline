@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-019N8X8CC8"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-019N8X8CC8');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redline — Read the Filing, Track What Changed</title>
+  <meta name="description" content="Paste a 10-K, annual report or earnings call and read its tone, readability, guidance and figures — or redline two years of risk factors sentence by sentence. Runs entirely in your browser; your text never leaves it." />
+  <meta property="og:title" content="Redline — Read the Filing, Track What Changed" />
+  <meta property="og:description" content="Finance-specific tone, readability, guidance extraction and a sentence-level redline between two filings. Fully client-side." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://debjitmukherjee1.github.io/redline/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Redline — Read the Filing, Track What Changed" />
+  <meta name="twitter:description" content="Tone, readability and a sentence-level redline between two filings, computed in your browser." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300..500&family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/suite.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/suite-charts.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="monogram" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" />
+        <path d="M13 17h22M13 23h14M13 29h18M13 35h10" stroke="var(--accent-soft)" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M11 23.5h18" stroke="#ff6a4a" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M30 29h6" stroke="#3ddc97" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+      <div class="brand-text">
+        <h1>Red<span>line</span></h1>
+        <p class="tagline">Read the filing like an analyst — tone, readability, guidance, and what changed.</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="run-note">$0/day · runs entirely client-side · your text never leaves the browser</div>
+    </div>
+  </header>
+
+  <div class="disclaimer-banner">
+    <strong>Personal, educational tool — not investment advice, not SEBI-registered research.</strong> Word-list scores are a reading aid, not a judgement on any company; sample texts are fictional.
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <span class="tab-indicator" id="tab-indicator"></span>
+    <button class="tab active" data-tab="read" role="tab" aria-selected="true" aria-controls="read">Read</button>
+    <button class="tab" data-tab="compare" role="tab" aria-selected="false" aria-controls="compare">Compare</button>
+    <button class="tab" data-tab="method" role="tab" aria-selected="false" aria-controls="method">Method</button>
+  </nav>
+
+  <main>
+    <!-- ============================ READ ============================ -->
+    <section id="read" class="panel active" role="tabpanel">
+      <h2>Read a document</h2>
+      <hr class="rule" />
+      <p class="lede">Paste a 10-K section, annual report, MD&amp;A or earnings-call transcript — or drop in a saved .htm or .txt from EDGAR. Redline scores it with finance-specific word lists, measures how hard it is to read, and pulls out guidance, figures and the most negative passages.</p>
+
+      <div class="card input-card">
+        <div class="input-head">
+          <label class="label" for="doc">Document</label>
+          <div class="row">
+            <select id="sample-read" aria-label="Load a sample">
+              <option value="">Load a sample…</option>
+              <option value="call">Earnings call excerpt</option>
+              <option value="rf2026">Risk factors, FY2026</option>
+              <option value="rf2025">Risk factors, FY2025</option>
+            </select>
+            <label class="btn-outline btn-sm file-btn">Open file<input type="file" id="file-read" accept=".txt,.htm,.html,.md,text/plain,text/html" /></label>
+            <button class="btn-outline btn-sm" id="clear-read">Clear</button>
+          </div>
+        </div>
+        <textarea id="doc" rows="10" spellcheck="false" placeholder="Paste text here — it is analysed as you type, and never sent anywhere."></textarea>
+        <div class="input-foot"><span id="doc-meta" class="mono-note">—</span><span class="mono-note">PDF? Copy the text out, or save the EDGAR filing as .htm</span></div>
+      </div>
+
+      <div id="read-out" hidden>
+        <div class="kpis" id="read-kpis"></div>
+
+        <div class="grid-2">
+          <div class="chart-block">
+            <div class="chart-head"><div><div class="chart-title">Tone profile</div><p class="chart-sub">hits per 1,000 words</p></div></div>
+            <div class="chart-wrap chart-wrap--short"><canvas id="profile-chart" role="img" aria-label="Tone profile"></canvas></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-head"><div><div class="chart-title">Tone through the document</div><p class="chart-sub">net tone (left) · uncertainty per 1,000 words (right)</p></div></div>
+            <div class="chart-wrap chart-wrap--short"><canvas id="flow-chart" role="img" aria-label="Tone through the document"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">Most negative passages</div></div>
+            <ol class="quotes" id="neg-list"></ol>
+          </div>
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">Guidance and forward-looking</div></div>
+            <ol class="quotes" id="fwd-list"></ol>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">What it talks about</div></div>
+            <h4>Terms</h4>
+            <div class="term-cloud" id="terms"></div>
+            <h4 class="h4-gap">Phrases</h4>
+            <div class="term-cloud" id="bigrams"></div>
+            <h4 class="h4-gap">Words driving each score</h4>
+            <div class="drivers" id="drivers"></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">Figures mentioned</div><span class="chart-sub" id="fig-count"></span></div>
+            <div class="table-scroll fig-scroll"><table class="data figs" id="figs"></table></div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-head">
+            <div class="chart-title">Annotated text</div>
+            <div class="cat-toggles" id="cat-toggles" role="group" aria-label="Highlight categories"></div>
+          </div>
+          <div class="annotated" id="annotated" tabindex="0" aria-label="Annotated document"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ COMPARE ============================ -->
+    <section id="compare" class="panel" role="tabpanel">
+      <h2>Redline two versions</h2>
+      <hr class="rule" />
+      <p class="lede">Put last year's text on the left and this year's on the right — risk factors, MD&amp;A, a guidance paragraph. Redline matches sentences across the two, marks what was added, cut or rewritten, and shows how the tone moved. New risk language is often the first place a problem shows up.</p>
+
+      <div class="row compare-actions">
+        <button class="btn btn-sm" id="load-pair">Load the sample pair</button>
+        <span class="mono-note">FY2025 vs FY2026 risk factors of an invented manufacturer</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card input-card">
+          <div class="input-head">
+            <label class="label" for="doc-a">Prior version</label>
+            <label class="btn-outline btn-sm file-btn">Open file<input type="file" id="file-a" accept=".txt,.htm,.html,.md,text/plain,text/html" /></label>
+          </div>
+          <textarea id="doc-a" rows="9" spellcheck="false" placeholder="Earlier text…"></textarea>
+        </div>
+        <div class="card input-card">
+          <div class="input-head">
+            <label class="label" for="doc-b">Current version</label>
+            <label class="btn-outline btn-sm file-btn">Open file<input type="file" id="file-b" accept=".txt,.htm,.html,.md,text/plain,text/html" /></label>
+          </div>
+          <textarea id="doc-b" rows="9" spellcheck="false" placeholder="Later text…"></textarea>
+        </div>
+      </div>
+
+      <div id="cmp-out" hidden>
+        <div class="kpis" id="cmp-kpis"></div>
+
+        <div class="grid-2">
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">How the tone moved</div></div>
+            <div class="table-scroll"><table class="data" id="cmp-metrics"></table></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-head"><div class="chart-title">Vocabulary</div></div>
+            <h4>New this version</h4>
+            <div class="term-cloud" id="new-terms"></div>
+            <h4 class="h4-gap">No longer used</h4>
+            <div class="term-cloud" id="gone-terms"></div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-head">
+            <div class="chart-title">Redline</div>
+            <div class="seg" id="rl-filter" role="group" aria-label="Show">
+              <button data-f="changes" class="active" aria-pressed="true">Changes</button><button data-f="all" aria-pressed="false">Everything</button><button data-f="added" aria-pressed="false">Added</button><button data-f="removed" aria-pressed="false">Removed</button><button data-f="modified" aria-pressed="false">Rewritten</button>
+            </div>
+          </div>
+          <div class="redline" id="redline"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ METHOD ============================ -->
+    <section id="method" class="panel" role="tabpanel">
+      <h2>Method</h2>
+      <hr class="rule" />
+      <div class="prose">
+        <p class="lede">Everything is plain JavaScript running in your browser. There is no upload, no API and no model behind it — so it is fast, private and fully explainable, and also only as smart as a word list and a few formulas.</p>
+        <h3>Tone</h3>
+        <ul>
+          <li><strong>Word lists.</strong> Six categories — negative, positive, uncertainty, litigious, constraining, forward-looking — curated for financial text. The approach follows Loughran and McDonald (2011), who showed that general-purpose sentiment lists misread filings: "liability", "cost" and "tax" are not bad news in a 10-K. The lists here are an independent, compact selection, not the original dictionary.</li>
+          <li><strong>Negation.</strong> A positive word with "not", "no", "never" or similar in the three words before it counts as negative ("did not improve").</li>
+          <li><strong>Scores</strong> are hits per 1,000 words, so documents of different length compare fairly. <strong>Net tone</strong> = (positive − negative) ÷ (positive + negative), from −1 to +1. Filings run negative by nature; the change between two versions usually says more than the level.</li>
+        </ul>
+        <h3>Readability</h3>
+        <ul>
+          <li><strong>Gunning Fog</strong> = 0.4 × (words per sentence + 100 × share of words with three or more syllables). Roughly the years of schooling needed to read it once. Li (2008) found harder-to-read annual reports go with weaker, less persistent earnings.</li>
+          <li><strong>Flesch reading ease</strong> = 206.835 − 1.015 × words per sentence − 84.6 × syllables per word. Higher is easier; most 10-Ks score below 30.</li>
+          <li>Syllables are estimated from vowel groups, which is accurate to within a syllable on most words.</li>
+        </ul>
+        <h3>Extraction</h3>
+        <ul>
+          <li><strong>Most negative passages</strong> — sentences ranked by (negative − positive hits) ÷ √length, so short, dense sentences are not drowned out by long ones.</li>
+          <li><strong>Guidance</strong> — forward-looking sentences, ranked up when they contain a number or words like outlook, guidance, expect, target or forecast.</li>
+          <li><strong>Figures</strong> — percentages, currency amounts, basis points and multiples, each shown with its sentence.</li>
+        </ul>
+        <h3>Comparison</h3>
+        <ul>
+          <li>Both texts are split into sentences. Identical sentences are paired first; the rest are paired by word overlap (Jaccard similarity of at least 0.5) and shown as a word-level edit using a longest-common-subsequence diff.</li>
+          <li>Anything left unpaired in the current version is <strong>added</strong>; anything left in the prior version is <strong>removed</strong>.</li>
+          <li>Cohen, Malloy and Nguyen (2020, "Lazy Prices") found that firms whose annual reports change substantially from the prior year tend to underperform — a reason analysts read the redline first.</li>
+        </ul>
+        <h3>Limits</h3>
+        <ul>
+          <li>Word counting cannot read sarcasm, context or tables. Treat scores as a pointer to where to read closely, not a conclusion.</li>
+          <li>PDFs are not parsed; copy their text in, or save the EDGAR HTML filing and open it here. Inline XBRL headers are stripped automatically.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Redline · built by Debjit Mukherjee · <a href="https://github.com/debjitmukherjee1/redline" target="_blank" rel="noopener">Source on GitHub</a><br>
+    No data, no server calls — your text is analysed by your own browser and never uploaded. Hosting: GitHub Pages.</p>
+    <p class="sibling-links">Also in this suite:
+      <a href="https://debjitmukherjee1.github.io/meridian/" target="_blank" rel="noopener">Meridian</a> ·
+      <a href="https://debjitmukherjee1.github.io/marketpulse/" target="_blank" rel="noopener">MarketPulse</a> ·
+      <a href="https://debjitmukherjee1.github.io/ledger/" target="_blank" rel="noopener">Ledger</a> ·
+      <a href="https://debjitmukherjee1.github.io/abacus/" target="_blank" rel="noopener">Abacus</a> ·
+      <a href="https://debjitmukherjee1.github.io/tenline/" target="_blank" rel="noopener">Tenline</a> ·
+      <a href="https://debjitmukherjee1.github.io/tenor/" target="_blank" rel="noopener">Tenor</a> ·
+      <a href="https://debjitmukherjee1.github.io/covenant/" target="_blank" rel="noopener">Covenant</a>
+    </p>
+  </footer>
+
+  <script src="js/tabs.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script src="js/suite.js"></script>
+</body>
+</html>
