@@ -12,7 +12,7 @@ const charts = {};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = new Intl.NumberFormat("en-US");
 const kpi = (label, value, unit, sub, cls = "") =>
-  `<div class="kpi"><span class="label">${label}</span><div class="value ${cls}">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
+  `<div class="kpi"><span class="label">${label}</span><div class="value ${cls}">${value}${unit ? `<small>${esc(unit)}</small>` : ""}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
 const signed = (v, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const store = {
